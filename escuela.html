@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Juegos Adaptados - Autismo</title>
+    
+    <!-- Librerías -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* =======================================================
+           1. ESTILOS BASE Y MOBILE FIRST
+        ======================================================= */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #E3F2FD 0%, #BBDEFB 100%);
+            color: #333; text-align: center;
+            user-select: none; -webkit-user-select: none;
+            overflow-x: hidden; min-height: 100vh;
+            padding: 10px;
+        }
+
+        h1 { color: #0D47A1; font-size: clamp(1.5em, 5vw, 2.5em); margin-bottom: 5px; }
+        h2 { color: #0288D1; font-size: clamp(1.2em, 4vw, 1.8em); margin-top: 5px; }
+        
+        .instruccion-tecnica {
+            background-color: #FFF9C4; padding: 8px 15px; border-radius: 10px;
+            display: inline-block; font-size: clamp(0.9em, 3vw, 1.2em); font-weight: bold;
+            color: #E65100; border: 2px solid #FBC02D; margin-bottom: 10px;
+            width: 100%; max-width: 600px;
+        }
+
+        .container {
+            width: 100%; max-width: 1000px; margin: 0 auto; background-color: white;
+            padding: 15px 10px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            min-height: 90vh; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+        }
+
+        /* =======================================================
+           2. MENÚ PRINCIPAL 3D
+        ======================================================= */
+        #menu p { font-size: clamp(1.1em, 4vw, 1.5em); color: #455A64; font-weight: bold; margin-bottom: 15px; }
+        .menu-grid {
+            display: grid; grid-template-columns: 1fr; gap: 15px; width: 100%; padding: 0 10px;
+        }
+        @media (min-width: 600px) { .menu-grid { grid-template-columns: 1fr 1fr; gap: 20px; } }
+        
+        .btn-3d {
+            border: none; border-radius: 15px; color: white; padding: 15px;
+            font-size: clamp(1em, 3.5vw, 1.3em); font-weight: bold; cursor: pointer;
+            position: relative; top: 0; transition: top 0.1s, box-shadow 0.1s;
+            text-transform: uppercase; letter-spacing: 1px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+        }
+        .btn-3d span { font-size: 1.8em; }
+        
+        .btn-blue { background: #42A5F5; box-shadow: 0 8px 0 #1565C0, 0 10px 15px rgba(0,0,0,0.2); }
+        .btn-purple { background: #AB47BC; box-shadow: 0 8px 0 #6A1B9A, 0 10px 15px rgba(0,0,0,0.2); }
+        .btn-green { background: #66BB6A; box-shadow: 0 8px 0 #2E7D32, 0 10px 15px rgba(0,0,0,0.2); }
+        .btn-orange { background: #FF7043; box-shadow: 0 8px 0 #D84315, 0 10px 15px rgba(0,0,0,0.2); }
+        .btn-teal { background: #26A69A; box-shadow: 0 8px 0 #00695C, 0 10px 15px rgba(0,0,0,0.2); grid-column: 1 / -1; }
+        .btn-3d:active { top: 8px; box-shadow: 0 0 0 transparent, 0 5px 10px rgba(0,0,0,0.2); }
+
+        .botones-control { display: flex; justify-content: center; gap: 10px; margin-top: 15px; width: 100%; flex-wrap: wrap; }
+        .btn-control {
+            color: white; border: none; padding: 10px 20px; font-size: clamp(0.9em, 3vw, 1.1em); 
+            font-weight: bold; border-radius: 10px; cursor: pointer; transition: 0.1s;
+        }
+        .btn-volver { background-color: #90A4AE; box-shadow: 0 4px 0 #546E7A; }
+        .btn-reiniciar { background-color: #FFA726; box-shadow: 0 4px 0 #EF6C00; }
+        .btn-control:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+
+        .game-screen { display: none; width: 100%; flex: 1; flex-direction: column; align-items: center; }
+        #mensaje-exito { color: #2E7D32; font-size: clamp(1.2em, 5vw, 1.8em); font-weight: bold; height: 30px; margin: 5px 0; }
+
+        /* =======================================================
+           3. JUEGOS
+        ======================================================= */
+        /* FLOTANTE */
+        #area-flotante { width: 100%; height: 40vh; min-height: 200px; background-color: #F1F8E9; border: 4px dashed #AED581; border-radius: 15px; position: relative; overflow: hidden; margin-top: 10px; touch-action: none; }
+        .figura-flotante { position: absolute; left: 0; top: 0; font-size: clamp(50px, 15vw, 80px); cursor: pointer; width: 80px; height: 80px; display: flex; justify-content: center; align-items: center; }
+        
+        /* DOBLE CLIC */
+        #area-dobleclic { display: flex; justify-content: center; align-items: center; height: 30vh; min-height: 150px; margin-top: 10px; }
+        .target-dc { cursor: pointer; display: flex; justify-content: center; align-items: center; border-radius: 15px; transition: transform 0.1s; font-size: clamp(80px, 25vw, 150px); width: clamp(100px, 30vw, 180px); height: clamp(100px, 30vw, 180px); }
+        .target-dc:active { transform: scale(0.90); }
+
+        /* ROMPECABEZAS (Híbrido) */
+        .area-rompecabezas { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+        .titulo-seccion { font-size: 1em; color: #555; font-weight: bold; margin: 0;}
+        .grid-romp { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px; background-color: #FAFAFA; border-radius: 10px; width: 100%; }
+        .grid-referencia { border: 3px solid #64B5F6; background-color: #E3F2FD; }
+        .grid-armado { border: 3px dashed #B0BEC5; min-height: 70px; }
+        #piezas-sueltas { background-color: #FFF3E0; border: 2px solid #FFCC80; }
+        
+        .slot { width: clamp(45px, 12vw, 70px); height: clamp(45px, 12vw, 70px); background-color: white; border: 2px solid #CFD8DC; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: clamp(25px, 8vw, 45px); }
+        .slot-vacio { background-color: #ECEFF1; border: 2px dashed #90A4AE; cursor: pointer; }
+        .pieza-tactil { cursor: grab; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 3px solid #FFB74D; transition: transform 0.1s; touch-action: none; }
+        .pieza-tactil:active { transform: scale(0.95); cursor: grabbing; }
+        .pieza-seleccionada { border: 4px solid #2196F3 !important; background-color: #E3F2FD !important; transform: scale(1.1); box-shadow: 0 0 15px rgba(33,150,243,0.5); }
+
+        /* MEMO TEST */
+        .memo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px; max-width: 500px; width: 100%; margin: 0 auto; }
+        .memo-card { width: 100%; aspect-ratio: 1/1; perspective: 1000px; cursor: pointer; }
+        .memo-card-inner { width: 100%; height: 100%; transition: transform 0.5s; transform-style: preserve-3d; position: relative; }
+        .memo-card.flipped .memo-card-inner { transform: rotateY(180deg); }
+        .memo-card-front, .memo-card-back { width: 100%; height: 100%; position: absolute; backface-visibility: hidden; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: clamp(25px, 8vw, 50px); }
+        .memo-card-front { background: #90CAF9; border: 2px solid #64B5F6; background-image: radial-gradient(#64B5F6 20%, transparent 20%); background-size: 10px 10px; }
+        .memo-card-back { background: #FFF; transform: rotateY(180deg); border: 3px solid #E0E0E0; }
+        .memo-card.matched .memo-card-back { background: #C8E6C9; border-color: #4CAF50; }
+
+        /* =======================================================
+           4. TECLADO 3D
+        ======================================================= */
+        #imagen-teclado-container { 
+            width: 100%; max-width: 220px;
+            height: 15vh; min-height: 100px; 
+            margin: 0 auto 5px auto; border-radius: 10px; 
+            background-color: #fff; border: 3px solid #90CAF9; 
+            display: flex; justify-content: center; align-items: center; 
+            overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
+        }
+        #imagen-teclado { max-width: 100%; max-height: 100%; object-fit: contain; }
+        
+        #palabra-slots { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-bottom: 5px; }
+        .letra-slot { 
+            width: clamp(30px, 8vw, 45px); height: clamp(40px, 10vw, 55px); 
+            font-size: clamp(22px, 6vw, 35px); font-weight: bold; 
+            border-bottom: 4px solid #78909C; color: #1565C0; 
+            display: flex; justify-content: center; align-items: center; text-transform: uppercase; 
+        }
+        
+        #contenedor-3d { 
+            width: 100%; 
+            height: 40vh; min-height: 280px; /* Más espacio vertical para mobile */
+            border-radius: 15px; overflow: hidden; 
+            background: radial-gradient(circle at center, #E1F5FE 0%, #B0BEC5 100%); 
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.15), 0 5px 10px rgba(0,0,0,0.1);
+            touch-action: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Aprendiendo con la Compu</h1>
+        <div id="mensaje-exito"></div>
+
+        <!-- MENÚ PRINCIPAL -->
+        <div id="menu">
+            <p>Elige un juego para divertirte:</p>
+            <div class="menu-grid">
+                <button class="btn-3d btn-blue" onclick="iniciarJuego('flotante')"><span>🖱️</span> Atrapar (1 Clic)</button>
+                <button class="btn-3d btn-purple" onclick="iniciarJuego('dobleclic')"><span>🎁</span> Abrir (Doble Clic)</button>
+                <button class="btn-3d btn-green" onclick="iniciarJuego('rompecabezas')"><span>🧩</span> Rompecabezas</button>
+                <button class="btn-3d btn-orange" onclick="iniciarJuego('teclado')"><span>⌨️</span> Teclado Mágico</button>
+                <button class="btn-3d btn-teal" onclick="iniciarJuego('memo')"><span>🃏</span> Memo Test</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA 1: CLIC FLOTANTE -->
+        <div id="pantalla-flotante" class="game-screen">
+            <h2>Atrapa la figura</h2>
+            <div class="instruccion-tecnica">Toca o haz clic en la figura que se mueve.</div>
+            <div id="marcador-clic">Puntos: 0 / 10</div>
+            <div id="area-flotante">
+                <div id="figura-objetivo" class="figura-flotante">🦋</div>
+                <div id="mensaje-flotante" style="display:none; font-size:80px; width:100%; text-align:center; padding-top:10vh;">🏆</div>
+            </div>
+            <div class="botones-control">
+                <button class="btn-control btn-reiniciar" onclick="reiniciarJuegoActual()">🔄 Reiniciar</button>
+                <button class="btn-control btn-volver" onclick="volverMenu()">↩️ Menú</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA 2: DOBLE CLIC -->
+        <div id="pantalla-dobleclic" class="game-screen">
+            <h2>Descubre la sorpresa</h2>
+            <div class="instruccion-tecnica">Toca 2 veces rápido (Doble Clic) para abrir.</div>
+            <div id="info-nivel-dc" style="font-size: 1.1em; color: #757575;"></div>
+            <div id="area-dobleclic"></div>
+            <div class="botones-control">
+                <button class="btn-control btn-reiniciar" onclick="reiniciarJuegoActual()">🔄 Reiniciar</button>
+                <button class="btn-control btn-volver" onclick="volverMenu()">↩️ Menú</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA 3: ROMPECABEZAS (HÍBRIDO) -->
+        <div id="pantalla-rompecabezas" class="game-screen">
+            <h2>Copia el patrón</h2>
+            <div class="instruccion-tecnica">Puedes arrastrar la pieza O tocarla para moverla.</div>
+            <div id="info-nivel-romp" style="font-size: 1.1em; color: #757575; margin-bottom: 5px;"></div>
+            <div class="area-rompecabezas">
+                <div style="width:100%"><div class="titulo-seccion">🖼️ MIRA ESTA IMAGEN:</div><div id="grid-referencia" class="grid-romp grid-referencia"></div></div>
+                <div style="width:100%"><div class="titulo-seccion">🧩 ARMA AQUÍ:</div><div id="grid-armado" class="grid-romp grid-armado"></div></div>
+                <div style="width:100%"><div class="titulo-seccion">🖐️ PIEZAS SUELTAS:</div><div id="piezas-sueltas" class="grid-romp"></div></div>
+            </div>
+            <div class="botones-control">
+                <button class="btn-control btn-reiniciar" onclick="reiniciarJuegoActual()">🔄 Reiniciar</button>
+                <button class="btn-control btn-volver" onclick="volverMenu()">↩️ Menú</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA 4: TECLADO LUMÍNICO -->
+        <div id="pantalla-teclado" class="game-screen">
+            <h2>Escribe la palabra</h2>
+            <div class="instruccion-tecnica" id="instruccion-teclado">Toca la letra iluminada en el teclado.</div>
+            <div id="imagen-teclado-container"><img id="imagen-teclado" src="" alt="Imagen"></div>
+            <div id="palabra-slots"></div>
+            <div id="contenedor-3d"></div>
+            <div class="botones-control">
+                <button class="btn-control btn-reiniciar" onclick="reiniciarJuegoActual()">🔄 Reiniciar</button>
+                <button class="btn-control btn-volver" onclick="volverMenu()">↩️ Menú</button>
+            </div>
+        </div>
+
+        <!-- PANTALLA 5: MEMO TEST -->
+        <div id="pantalla-memo" class="game-screen">
+            <h2>Encuentra las parejas</h2>
+            <div class="instruccion-tecnica">Toca dos cartas iguales para hacer pareja.</div>
+            <div id="info-nivel-memo" style="font-size: 1.1em; color: #757575; margin-bottom: 5px;"></div>
+            <div id="memo-grid" class="memo-grid"></div>
+            <div class="botones-control">
+                <button class="btn-control btn-reiniciar" onclick="reiniciarJuegoActual()">🔄 Reiniciar</button>
+                <button class="btn-control btn-volver" onclick="volverMenu()">↩️ Menú</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const mensajeExito = document.getElementById('mensaje-exito');
+        let modoActualJuego = ''; 
+        let loopFlotante, loopTeclado3D, timer1, timer2;
+
+        function ocultarTodo() {
+            document.getElementById('menu').style.display = 'none';
+            document.querySelectorAll('.game-screen').forEach(el => el.style.display = 'none');
+            mensajeExito.innerText = '';
+        }
+
+        function limpiarJuegoPrevio() {
+            juegoFlotanteActivo = false; juegoTecladoActivo = false;
+            cancelAnimationFrame(loopFlotante); cancelAnimationFrame(loopTeclado3D);
+            clearTimeout(timer1); clearTimeout(timer2);
+            
+            document.getElementById('area-dobleclic').innerHTML = '';
+            document.getElementById('grid-referencia').innerHTML = '';
+            document.getElementById('grid-armado').innerHTML = '';
+            document.getElementById('piezas-sueltas').innerHTML = '';
+            document.getElementById('memo-grid').innerHTML = '';
+            
+            document.getElementById('figura-objetivo').style.display = 'none';
+            document.getElementById('mensaje-flotante').style.display = 'none';
+            
+            piezaSeleccionada = null; memoBloqueado = false;
+            
+            if(typeof desactivarModoPista === 'function') desactivarModoPista();
+        }
+
+        function volverMenu() { limpiarJuegoPrevio(); ocultarTodo(); document.getElementById('menu').style.display = 'block'; }
+        
+        function iniciarJuego(modo) {
+            limpiarJuegoPrevio(); ocultarTodo(); modoActualJuego = modo;
+            if (modo === 'flotante') iniciarFlotante();
+            if (modo === 'dobleclic') iniciarDobleClic();
+            if (modo === 'rompecabezas') iniciarRompecabezas();
+            if (modo === 'teclado') iniciarTeclado();
+            if (modo === 'memo') iniciarMemo();
+        }
+
+        function reiniciarJuegoActual() { if(modoActualJuego) iniciarJuego(modoActualJuego); }
+
+        function desordenar(array) { 
+            let arr = array.slice(); 
+            for(let i=arr.length-1; i>0; i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } 
+            return arr; 
+        }
+
+        /* ----------------------------------------------------
+           1. FLOTANTE
+        ---------------------------------------------------- */
+        let puntosFlotante = 0, px = 50, py = 50, vx = 2, vy = 2, juegoFlotanteActivo = false; 
+        const figurasFlotantes = ['🦋','🎈','🛸','🐢','🐟','🚁','🐝','🚀','🪁','🐦'];
+        const figuraDOM = document.getElementById('figura-objetivo');
+        const mensajeFlotante = document.getElementById('mensaje-flotante');
+        const areaFlotante = document.getElementById('area-flotante');
+
+        function iniciarFlotante() { 
+            document.getElementById('pantalla-flotante').style.display = 'flex'; 
+            puntosFlotante = 0; juegoFlotanteActivo = true; 
+            document.getElementById('marcador-clic').innerText = `Puntos: 0 / 10`; 
+            
+            mensajeFlotante.style.display = 'none';
+            figuraDOM.style.display = 'flex'; 
+            figuraDOM.innerText = figurasFlotantes[0]; 
+            
+            const rect = areaFlotante.getBoundingClientRect();
+            px = rect.width / 2; py = rect.height / 2;
+            vx = (Math.random() > 0.5 ? 1 : -1) * (1.5 + Math.random() * 1); 
+            vy = (Math.random() > 0.5 ? 1 : -1) * (1.5 + Math.random() * 1); 
+            
+            loopFlotante = requestAnimationFrame(animarFluido); 
+            
+            figuraDOM.onpointerdown = (e) => { 
+                e.preventDefault();
+                figuraDOM.innerText = '✨'; puntosFlotante++; 
+                document.getElementById('marcador-clic').innerText = `Puntos: ${puntosFlotante} / 10`; 
+                if (puntosFlotante >= 10) { 
+                    juegoFlotanteActivo = false; 
+                    figuraDOM.style.display = 'none'; 
+                    mensajeFlotante.style.display = 'block'; 
+                    mensajeExito.innerText = "¡Ganaste!"; confetti();
+                    setTimeout(() => iniciarJuego('flotante'), 3500);
+                } else { 
+                    timer1 = setTimeout(() => { 
+                        figuraDOM.innerText = figurasFlotantes[puntosFlotante]; 
+                        const rec = areaFlotante.getBoundingClientRect();
+                        px = Math.random() * (rec.width - 80); py = Math.random() * (rec.height - 80); 
+                    }, 300); 
+                } 
+            }; 
+        }
+
+        function animarFluido() { 
+            if (!juegoFlotanteActivo) return; 
+            const rect = areaFlotante.getBoundingClientRect();
+            px += vx; py += vy; 
+            if (px <= 0 || px >= rect.width - 80) vx *= -1; 
+            if (py <= 0 || py >= rect.height - 80) vy *= -1; 
+            px = Math.max(0, Math.min(px, rect.width - 80)); py = Math.max(0, Math.min(py, rect.height - 80));
+            figuraDOM.style.transform = `translate(${px}px, ${py}px)`; 
+            loopFlotante = requestAnimationFrame(animarFluido); 
+        }
+
+        /* ----------------------------------------------------
+           2. DOBLE CLIC
+        ---------------------------------------------------- */
+        const nivelesDobleClic = [
+            { emoji: "🎁", exito: "🧸" }, { emoji: "🔒", exito: "🔑" }, { emoji: "🥚", exito: "🐣" },
+            { emoji: "📁", exito: "📂" }, { emoji: "🗑️", exito: "♻️" }, { emoji: "📦", exito: "🐈" },
+            { emoji: "📩", exito: "✉️" }, { emoji: "🥜", exito: "🌰" }, { emoji: "🎒", exito: "📚" },
+            { emoji: "💻", exito: "🖥️" }, { emoji: "📱", exito: "📸" }, { emoji: "🚪", exito: "🛋️" },
+            { emoji: "📖", exito: "🔖" }, { emoji: "🧳", exito: "👕" }, { emoji: "🪺", exito: "🦜" }
+        ];
+        let nivelDC = 0;
+        
+        function iniciarDobleClic() { 
+            document.getElementById('pantalla-dobleclic').style.display = 'flex'; nivelDC = 0; cargarNivelDC(); 
+        }
+        
+        function cargarNivelDC() { 
+            const area = document.getElementById('area-dobleclic'); 
+            if(nivelDC >= nivelesDobleClic.length) { 
+                area.innerHTML = '<span style="font-size:100px;">🏆</span>'; 
+                document.getElementById('info-nivel-dc').innerText = ""; confetti(); 
+                setTimeout(() => iniciarJuego('dobleclic'), 3500);
+                return; 
+            } 
+            const datos = nivelesDobleClic[nivelDC]; 
+            document.getElementById('info-nivel-dc').innerText = `Nivel ${nivelDC + 1} de 15`;
+            area.innerHTML = ''; 
+            
+            let obj = document.createElement('div'); obj.className = 'target-dc'; obj.innerText = datos.emoji; 
+            
+            let ultimoToque = 0;
+            obj.onpointerdown = (e) => {
+                e.preventDefault();
+                let tiempoActual = new Date().getTime();
+                if (tiempoActual - ultimoToque < 400) { 
+                    obj.innerText = datos.exito; obj.style.backgroundColor = "#C8E6C9"; 
+                    nivelDC++; timer1 = setTimeout(cargarNivelDC, 1200); 
+                }
+                ultimoToque = tiempoActual;
+            };
+            area.appendChild(obj); 
+        }
+
+        /* ----------------------------------------------------
+           3. ROMPECABEZAS (Con arrastre táctil especial)
+        ---------------------------------------------------- */
+        const nivelesRomp = [
+            ['⭐', '🎈'], ['🍎', '🍌'], ['🐶', '🐱'], ['🚗', '🚌'], ['🔴', '🟦', '⭐'], 
+            ['🍕', '🍔', '🍟'], ['☀️', '🌙', '☁️'], ['⚽', '🏀', '🏈'], ['🌸', '🌻', '🌲'], 
+            ['💻', '📱', '🖱️'], ['🦁', '🐯', '🐻', '🦓'], ['🍏', '🍐', '🍊', '🍋'], 
+            ['🚂', '🚁', '🚀', '⛵'], ['🎸', '🎺', '🎻', '🥁'], ['🔴', '🟠', '🟡', '🟢', '🔵']
+        ];
+        let nivelRompActual = 0, piezasColocadas = 0, piezaSeleccionada = null;
+        let clonTactil = null; 
+        
+        function iniciarRompecabezas() { 
+            document.getElementById('pantalla-rompecabezas').style.display = 'flex'; 
+            nivelRompActual = 0; cargarNivelRompecabezas(); 
+        }
+        
+        function cargarNivelRompecabezas() { 
+            if(nivelRompActual >= nivelesRomp.length) { 
+                document.getElementById('grid-armado').innerHTML = '<span style="font-size:80px">🏆</span>'; 
+                document.getElementById('piezas-sueltas').innerHTML = ''; confetti(); 
+                setTimeout(() => iniciarJuego('rompecabezas'), 3500);
+                return; 
+            } 
+            piezasColocadas = 0; piezaSeleccionada = null; clonTactil = null;
+            document.getElementById('info-nivel-romp').innerText = `Nivel ${nivelRompActual + 1} de 15`;
+            
+            const gridRef = document.getElementById('grid-referencia'); 
+            const gridArmado = document.getElementById('grid-armado'); 
+            const piezasSueltas = document.getElementById('piezas-sueltas'); 
+            gridRef.innerHTML=''; gridArmado.innerHTML=''; piezasSueltas.innerHTML=''; 
+            
+            const pat = nivelesRomp[nivelRompActual]; const patDes = desordenar(pat); 
+            
+            pat.forEach(e => { let slot = document.createElement('div'); slot.className='slot'; slot.innerText=e; gridRef.appendChild(slot); }); 
+            
+            pat.forEach(e => { 
+                let slotV = document.createElement('div'); slotV.className='slot slot-vacio'; slotV.dataset.e=e; 
+                slotV.onclick = () => procesarColocacion(slotV); 
+                slotV.ondragover = (ev) => ev.preventDefault();
+                slotV.ondrop = (ev) => { ev.preventDefault(); procesarColocacion(slotV, ev.dataTransfer.getData('text/plain')); };
+                gridArmado.appendChild(slotV); 
+            }); 
+            
+            patDes.forEach((e,i) => { 
+                let p = document.createElement('div'); p.className='slot pieza-tactil'; p.innerText=e; 
+                p.onclick = () => procesarSeleccionPieza(p); 
+                p.draggable = true;
+                p.ondragstart = (ev) => { ev.dataTransfer.setData('text/plain', e); procesarSeleccionPieza(p); };
+                
+                p.addEventListener('touchstart', handleTouchStart, {passive: false});
+                p.addEventListener('touchmove', handleTouchMove, {passive: false});
+                p.addEventListener('touchend', handleTouchEnd);
+                piezasSueltas.appendChild(p); 
+            }); 
+        }
+
+        function handleTouchStart(e) {
+            e.preventDefault(); const p = e.target; procesarSeleccionPieza(p);
+            clonTactil = p.cloneNode(true); clonTactil.style.position = 'fixed';
+            clonTactil.style.opacity = '0.8'; clonTactil.style.pointerEvents = 'none'; 
+            clonTactil.style.zIndex = '1000'; clonTactil.style.margin = '0';
+            document.body.appendChild(clonTactil); moveClone(e.touches[0]);
+        }
+
+        function handleTouchMove(e) { e.preventDefault(); if(clonTactil) moveClone(e.touches[0]); }
+        function handleTouchEnd(e) {
+            e.preventDefault();
+            if(clonTactil) {
+                const touch = e.changedTouches[0]; clonTactil.remove(); clonTactil = null;
+                const target = document.elementFromPoint(touch.clientX, touch.clientY);
+                if(target && target.classList.contains('slot-vacio')) procesarColocacion(target);
+            }
+        }
+        function moveClone(touch) { clonTactil.style.left = (touch.clientX - clonTactil.offsetWidth / 2) + 'px'; clonTactil.style.top = (touch.clientY - clonTactil.offsetHeight / 2) + 'px'; }
+
+        function procesarSeleccionPieza(piezaDOM) {
+            if(piezaSeleccionada) piezaSeleccionada.classList.remove('pieza-seleccionada');
+            piezaSeleccionada = piezaDOM; piezaDOM.classList.add('pieza-seleccionada');
+        }
+
+        function procesarColocacion(slotTarget, draggedEmoji = null) {
+            let emojiPieza = draggedEmoji; let piezaDOM = null;
+            if (draggedEmoji) {
+                const sueltas = Array.from(document.getElementById('piezas-sueltas').children);
+                piezaDOM = sueltas.find(p => p.innerText === draggedEmoji);
+            } else if (piezaSeleccionada) { emojiPieza = piezaSeleccionada.innerText; piezaDOM = piezaSeleccionada; }
+
+            if(!piezaDOM) return; 
+            const emojiEsperado = slotTarget.dataset.e;
+
+            if(emojiPieza === emojiEsperado && slotTarget.innerHTML === '') {
+                piezaDOM.classList.remove('pieza-seleccionada', 'pieza-tactil');
+                piezaDOM.onclick = null; piezaDOM.ondragstart = null; piezaDOM.draggable = false;
+                piezaDOM.removeEventListener('touchstart', handleTouchStart); piezaDOM.removeEventListener('touchmove', handleTouchMove); piezaDOM.removeEventListener('touchend', handleTouchEnd);
+                piezaDOM.style.border = "none";
+                slotTarget.appendChild(piezaDOM); slotTarget.style.backgroundColor = "#E8F5E9"; slotTarget.style.borderColor = "#4CAF50";
+                
+                piezaSeleccionada = null; piezasColocadas++; 
+                if(piezasColocadas === nivelesRomp[nivelRompActual].length) { nivelRompActual++; timer1 = setTimeout(cargarNivelRompecabezas, 1200); } 
+            } else {
+                if(piezaSeleccionada) piezaSeleccionada.classList.remove('pieza-seleccionada');
+                piezaSeleccionada = null;
+            }
+        }
+
+        /* ----------------------------------------------------
+           4. MEMO TEST
+        ---------------------------------------------------- */
+        const nivelesMemo = [
+            ['🐶','🐱'], ['🚗','🚌','🚓'], ['🍎','🍌','🍓','🍇'], ['☀️','🌙','⭐','☁️','⚡'], 
+            ['⚽','🏀','🏈','⚾','🎾','🏐'], ['🔴','🟦','🟡','🟢','🟣','🟠'], 
+            ['🦁','🐯','🐻','🦓','🦒','🐘','🐒'], ['🍕','🍔','🍟','🌭','🍿','🍩','🍦','🍰'], 
+            ['🚂','🚁','🚀','⛵','🛸','🛶','🚜','🏍️'], ['🎸','🎺','🎻','🥁','🎹','🎷','🪕','🪘']
+        ];
+        
+        let nivelMemo = 0, cartasVolteadas = [], parejasEncontradas = 0, memoBloqueado = false;
+
+        function iniciarMemo() { document.getElementById('pantalla-memo').style.display = 'flex'; nivelMemo = 0; cargarNivelMemo(); }
+
+        function cargarNivelMemo() {
+            const grid = document.getElementById('memo-grid');
+            if(nivelMemo >= nivelesMemo.length) {
+                grid.innerHTML = '<div style="font-size:80px; width:100%; grid-column:1/-1;">🏆</div>';
+                document.getElementById('info-nivel-memo').innerText = "¡Memoria perfecta!"; confetti(); 
+                setTimeout(() => iniciarJuego('memo'), 3500); return;
+            }
+
+            document.getElementById('info-nivel-memo').innerText = `Nivel ${nivelMemo + 1} de 10`;
+            grid.innerHTML = ''; cartasVolteadas = []; parejasEncontradas = 0; memoBloqueado = false;
+
+            const baseEmojis = nivelesMemo[nivelMemo];
+            const deck = desordenar([...baseEmojis, ...baseEmojis]); 
+
+            if(deck.length <= 4) grid.style.gridTemplateColumns = "repeat(2, 1fr)";
+            else if(deck.length <= 6) grid.style.gridTemplateColumns = "repeat(3, 1fr)";
+            else grid.style.gridTemplateColumns = "repeat(4, 1fr)";
+
+            deck.forEach((emoji) => {
+                const card = document.createElement('div'); card.className = 'memo-card';
+                card.innerHTML = `<div class="memo-card-inner"><div class="memo-card-front"></div><div class="memo-card-back">${emoji}</div></div>`;
+                card.dataset.emoji = emoji; card.onclick = () => voltearCarta(card); grid.appendChild(card);
+            });
+        }
+
+        function voltearCarta(card) {
+            if(memoBloqueado || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+            card.classList.add('flipped'); cartasVolteadas.push(card);
+            if(cartasVolteadas.length === 2) { memoBloqueado = true; verificarPareja(); }
+        }
+
+        function verificarPareja() {
+            const [c1, c2] = cartasVolteadas;
+            if(c1.dataset.emoji === c2.dataset.emoji) {
+                c1.classList.add('matched'); c2.classList.add('matched');
+                parejasEncontradas++; cartasVolteadas = []; memoBloqueado = false;
+                if(parejasEncontradas === nivelesMemo[nivelMemo].length) { nivelMemo++; timer1 = setTimeout(cargarNivelMemo, 1500); }
+            } else {
+                timer1 = setTimeout(() => { c1.classList.remove('flipped'); c2.classList.remove('flipped'); cartasVolteadas = []; memoBloqueado = false; }, 1000);
+            }
+        }
+
+        /* ----------------------------------------------------
+           5. TECLADO MÁGICO 3D (Disposición Dinámica Desktop/Mobile)
+        ---------------------------------------------------- */
+        const nivelesTeclado = [
+            { palabra: "GATO", img: "gato.png" },
+            { palabra: "SOL", img: "sol.png" },
+            { palabra: "CASA", img: "casa.png" },
+            { palabra: "PATO", img: "pato.png" },
+            { palabra: "LUNA", img: "https://img.freepik.com/vector-gratis/linda-luna-durmiendo-ilustracion-icono-vector-dibujos-animados-naturaleza-tecnologia-icono-concepto-aislado-premium_138676-4767.jpg" },
+            { palabra: "FLOR", img: "https://img.freepik.com/vector-gratis/colorida-flor-sonriente_1308-84222.jpg" },
+            { palabra: "MESA", img: "https://img.freepik.com/vector-gratis/ilustracion-vector-mesa-madera_1308-84196.jpg" },
+            { palabra: "TREN", img: "https://img.freepik.com/vector-gratis/ilustracion-icono-vector-dibujos-animados-transporte-tren-concepto-transporte-objeto-aislado_138676-5912.jpg" },
+            { palabra: "OSO", img: "https://img.freepik.com/vector-gratis/lindo-oso-peluche-sentado-ilustracion-icono-vector-dibujos-animados-concepto-icono-naturaleza-animal-aislado_138676-5926.jpg" },
+            { palabra: "AUTO", img: "https://img.freepik.com/vector-gratis/coche-rojo-dibujos-animados-aislado_1308-117502.jpg" }
+        ];
+
+        let nivelTecladoActual = 0, letraActualIndex = 0, palabraActual = "";
+        let erroresConsecutivos = 0, modoPistaActivo = false;
+        let scene, camera, renderer, raycaster, mouse, keys3D = {}, juegoTecladoActivo = false;
+
+        // Dos mapas de teclado. Desktop clásico vs Mobile envuelto (6 filas)
+        const filasDesktop = [ 
+            ["Q","W","E","R","T","Y","U","I","O","P"], 
+            ["A","S","D","F","G","H","J","K","L"], 
+            ["Z","X","C","V","B","N","M"] 
+        ];
+        
+        const filasMobile = [
+            ["Q","W","E","R","T"],
+            ["Y","U","I","O","P"],
+            ["A","S","D","F","G"],
+            ["H","J","K","L"],
+            ["Z","X","C","V"],
+            ["B","N","M"]
+        ];
+
+        function iniciarTeclado() {
+            document.getElementById('pantalla-teclado').style.display = 'flex';
+            juegoTecladoActivo = true; nivelTecladoActual = 0;
+            
+            setTimeout(() => {
+                if(!renderer) initThreeJS();
+                else resizeTeclado(); 
+                cargarNivelTeclado(); animarThreeJS();
+            }, 50);
+        }
+
+        function cargarNivelTeclado() {
+            if(nivelTecladoActual >= nivelesTeclado.length) { 
+                mensajeExito.innerText = "¡Completaste todo! 🏆"; confetti(); 
+                setTimeout(() => iniciarJuego('teclado'), 3500); return; 
+            }
+            const nivel = nivelesTeclado[nivelTecladoActual];
+            palabraActual = nivel.palabra; letraActualIndex = 0; erroresConsecutivos = 0;
+            desactivarModoPista(); mensajeExito.innerText = "";
+            document.getElementById('imagen-teclado').src = nivel.img;
+
+            const slotsContainer = document.getElementById('palabra-slots'); slotsContainer.innerHTML = '';
+            for(let i = 0; i < palabraActual.length; i++) {
+                let slot = document.createElement('div'); slot.className = 'letra-slot'; slot.id = 'slot-' + i; slotsContainer.appendChild(slot);
+            }
+            iluminarTeclaCorrecta();
+        }
+
+        const AudioContext = window.AudioContext || window.webkitAudioContext; let audioCtx;
+        function tocarSonidoExito() {
+            if(!audioCtx) audioCtx = new AudioContext(); if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.connect(gainNode); gainNode.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+
+        function initThreeJS() {
+            const container = document.getElementById('contenedor-3d');
+            scene = new THREE.Scene(); scene.background = null; 
+            camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000); 
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); 
+            container.appendChild(renderer.domElement);
+            window.addEventListener('resize', resizeTeclado);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8); scene.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.5); dirLight.position.set(2, 10, 5); scene.add(dirLight);
+            const fillLight = new THREE.DirectionalLight(0xE3F2FD, 0.4); fillLight.position.set(-5, 5, -5); scene.add(fillLight);
+
+            raycaster = new THREE.Raycaster(); mouse = new THREE.Vector2();
+            
+            const geometry = new THREE.BoxGeometry(1.3, 0.4, 1.25);
+            const alfabeto = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+            
+            // Creamos todas las teclas en posición (0,0,0) inicialmente
+            alfabeto.forEach(letra => {
+                const material = new THREE.MeshStandardMaterial({ color: 0xF8F9FA, roughness: 0.5, metalness: 0.1 });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.material.map = generarTexturaLetra(letra); 
+                mesh.userData = { letra: letra };
+                scene.add(mesh); keys3D[letra] = mesh;
+            });
+
+            renderer.domElement.addEventListener('pointerdown', onDocumentMouseDown, false);
+            window.addEventListener('keydown', (e) => { if(!juegoTecladoActivo) return; const letra = e.key.toUpperCase(); if(keys3D[letra]) procesarEntradaLetra(letra); });
+            
+            resizeTeclado(); 
+        }
+        
+        // Esta función distribuye las teclas según si la pantalla es horizontal (PC) o vertical (Móvil)
+        function organizarTeclado(w, h) {
+            const esMobile = w < h || window.innerWidth < 600;
+            const layout = esMobile ? filasMobile : filasDesktop;
+            
+            const keyWidth = 1.3; const keyDepth = 1.25; const spacing = 0.15;
+            
+            // Centrar matemáticamente todo el bloque
+            const totalDepth = layout.length * (keyDepth + spacing);
+            let startZ = -(totalDepth / 2) + (keyDepth / 2);
+            
+            layout.forEach((fila) => {
+                const totalWidth = fila.length * (keyWidth + spacing);
+                let startX = -(totalWidth / 2) + (keyWidth / 2);
+                
+                fila.forEach((letra) => {
+                    if(keys3D[letra]) {
+                        keys3D[letra].position.set(startX, 0, startZ);
+                    }
+                    startX += (keyWidth + spacing);
+                });
+                startZ += (keyDepth + spacing);
+            });
+        }
+
+        function resizeTeclado() {
+            const container = document.getElementById('contenedor-3d');
+            if(!container.clientWidth || !renderer || !camera) return;
+            
+            const w = container.clientWidth; const h = container.clientHeight;
+            renderer.setSize(w, h); camera.aspect = w / h;
+            
+            // Re-posicionar las teclas mágicamente si la pantalla cambia (ej. girar celular)
+            organizarTeclado(w, h);
+            
+            // Ajustar cámara
+            if(w < h || window.innerWidth < 600) {
+                // Celular: Teclado estrecho y largo. Cámara más cerca y picada.
+                camera.position.set(0, 13, 6); 
+                camera.lookAt(0, 0, 0);
+            } else {
+                // PC: Teclado clásico ancho
+                camera.position.set(0, 8, 5); 
+                camera.lookAt(0, 0, 0);
+            }
+            camera.updateProjectionMatrix();
+        }
+
+        function generarTexturaLetra(letra) {
+            const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 128; const context = canvas.getContext('2d');
+            context.fillStyle = '#F8F9FA'; context.fillRect(0, 0, 128, 128); 
+            context.font = 'bold 75px Arial'; context.fillStyle = '#455A64'; 
+            context.textAlign = 'center'; context.textBaseline = 'middle'; context.fillText(letra, 64, 64); return new THREE.CanvasTexture(canvas);
+        }
+
+        function iluminarTeclaCorrecta() {
+            if(modoPistaActivo) return; 
+            Object.values(keys3D).forEach(mesh => mesh.material.emissive.setHex(0x000000));
+            if (letraActualIndex < palabraActual.length) {
+                const letraEsperada = palabraActual[letraActualIndex];
+                if (keys3D[letraEsperada]) { keys3D[letraEsperada].material.emissive.setHex(0xFFB300); keys3D[letraEsperada].material.emissiveIntensity = 0.8; }
+            }
+        }
+
+        function activarModoPista(letraEsperada) {
+            modoPistaActivo = true;
+            Object.values(keys3D).forEach(mesh => {
+                if (mesh.userData.letra !== letraEsperada) { mesh.material.color.setHex(0x90A4AE); mesh.material.emissive.setHex(0x000000); } 
+                else { mesh.material.color.setHex(0xFFFFFF); mesh.material.emissive.setHex(0xFFD700); mesh.material.emissiveIntensity = 1.2; }
+            });
+        }
+
+        function desactivarModoPista() {
+            modoPistaActivo = false;
+            Object.values(keys3D).forEach(mesh => { mesh.material.color.setHex(0xF8F9FA); });
+            iluminarTeclaCorrecta();
+        }
+
+        function onDocumentMouseDown(event) {
+            if(!juegoTecladoActivo) return;
+            event.preventDefault(); 
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1; mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera); const intersects = raycaster.intersectObjects(scene.children);
+            if (intersects.length > 0) procesarEntradaLetra(intersects[0].object.userData.letra);
+        }
+
+        function procesarEntradaLetra(letraInput) {
+            if (letraActualIndex >= palabraActual.length) return;
+            const letraEsperada = palabraActual[letraActualIndex];
+
+            if (letraInput === letraEsperada) {
+                erroresConsecutivos = 0; desactivarModoPista(); 
+                animarHundimientoTecla(keys3D[letraEsperada]); tocarSonidoExito();
+                document.getElementById('slot-' + letraActualIndex).innerText = letraEsperada;
+                document.getElementById('slot-' + letraActualIndex).style.backgroundColor = "#E8F5E9";
+                letraActualIndex++;
+
+                if (letraActualIndex >= palabraActual.length) {
+                    Object.values(keys3D).forEach(m => m.material.emissive.setHex(0x000000));
+                    mensajeExito.innerText = "¡Muy bien! 🌟"; confetti();
+                    timer2 = setTimeout(() => { nivelTecladoActual++; cargarNivelTeclado(); }, 3500);
+                } else { iluminarTeclaCorrecta(); }
+            } else {
+                erroresConsecutivos++; const wrongMesh = keys3D[letraInput];
+                if (wrongMesh) {
+                    animarHundimientoTecla(wrongMesh); 
+                    wrongMesh.material.emissive.setHex(0xFF5252); wrongMesh.material.emissiveIntensity = 1;
+                    timer1 = setTimeout(() => { if (!modoPistaActivo || letraInput === letraEsperada) wrongMesh.material.emissive.setHex(0x000000); }, 600);
+                }
+                if (erroresConsecutivos >= 2) activarModoPista(letraEsperada);
+            }
+        }
+
+        function animarHundimientoTecla(mesh) { mesh.position.y = -0.3; setTimeout(() => { mesh.position.y = 0; }, 120); }
+        function animarThreeJS() { if (!juegoTecladoActivo) return; loopTeclado3D = requestAnimationFrame(animarThreeJS); renderer.render(scene, camera); }
+    </script>
+</body>
+</html>
